@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fieldnote Search redesign</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, shipped-looking campus search; nothing decorative competes with the focus ring.
+   IDEA: an index-card catalogue: every Tab stop is a card you land on, and you always see which one.
+   PICTURE: the working search itself, with a thick focus ring and a tinted "you are here" card.
+   COLOUR and TYPE: warm notebook-paper ground, navy ink, one strong blue for actions; Atkinson Hyperlegible Next.
+   LAYOUT: search band, filter strip, results with a side card; one column under 900px. */
+:root{color-scheme:light dark;
+--bg:light-dark(#fffdf8,#12110d);--surface:light-dark(#f4efe4,#1a1813);--ink:light-dark(#141a26,#eef1f7);--muted:light-dark(#465066,#b4bdcc);
+--line:light-dark(#d6cdb9,#4a4436);--link:light-dark(#1b44c4,#a9bdff);--brand:light-dark(#172657,#dfe6ff);--accent:light-dark(#94601c,#f0b860);
+--focus:light-dark(#0b33b8,#ffd84a);--focus-bg:light-dark(#fff3c4,#2e2b12);--btn:light-dark(#1d43b8,#a9bdff);--btn-ink:light-dark(#ffffff,#0f1422);
+--sel:light-dark(#e8eeff,#1f2a48);
+--free-bg:light-dark(#dcf0d8,#1b3a1d);--free-ink:light-dark(#1c521a,#c3ebbd);--paid-bg:light-dark(#fde6cf,#41290f);--paid-ink:light-dark(#6e3500,#ffd6a8);
+--end-bg:light-dark(#e5e8ef,#2a303c);--end-ink:light-dark(#333b49,#d5dae3);
+--m-bg:light-dark(#e6eddd,#1f2a1c);--m-band:light-dark(#edf2e6,#243021);--m-road:light-dark(#fbfbf6,#46503f);--m-edge:light-dark(#d2dacb,#56614d);--m-bld:light-dark(#cfdccd,#36452f);--m-lab:light-dark(#56664f,#b9c9ae)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--surface);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible Next","Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--link)}
+.sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:6px}
+h1[tabindex="-1"]:focus{outline:3px dashed var(--focus);outline-offset:6px;border-radius:4px}
+.skip{position:absolute;left:16px;top:-120px;z-index:20;background:var(--btn);color:var(--btn-ink);padding:12px 18px;border-radius:10px;font-weight:700;text-decoration:none}
+.skip:focus{top:12px}
+.wrap{max-width:1180px;margin-inline:auto;padding-inline:max(4vw,16px)}
+.top{background:var(--bg);border-bottom:1px solid var(--line)}
+.top-row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:end;padding-block:18px}
+.brand{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding-inline:4px;font-size:28px;font-weight:800;letter-spacing:-.04em;color:var(--brand);text-decoration:none}
+.brand b{color:var(--accent)}
+.mark{width:34px;height:34px;border-radius:10px;background:#244bc2;display:grid;place-items:center}
+.mark i{width:16px;height:16px;border:2px solid #fff;border-radius:3px 7px;transform:rotate(45deg);background:#f7bb55}
+.search{position:relative;max-width:720px}
+.search-label{display:block;font-weight:700;font-size:15px;margin:0 0 6px}
+.box{display:flex;align-items:center;gap:6px;padding:4px;border:2px solid var(--line);border-radius:14px;background:var(--surface)}
+.box:focus-within{border-color:var(--focus);outline:3px solid var(--focus);outline-offset:2px}
+.box input{flex:1;height:48px;padding:0 12px;border:0;background:transparent;color:var(--ink);font:inherit;font-size:18px}
+.box input:focus-visible{outline:none}
+.icon-btn{width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:var(--ink);font-size:26px;line-height:1;cursor:pointer}
+.icon-btn:hover{background:var(--sel)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border:2px solid var(--btn);border-radius:10px;background:var(--btn);color:var(--btn-ink);font:inherit;font-weight:700;cursor:pointer;text-decoration:none}
+.btn.ghost{background:var(--bg);color:var(--link)}
+.btn svg{width:18px;height:18px}
+#suggest{position:absolute;z-index:5;left:0;right:0;top:calc(100% + 6px);margin:0;padding:6px;list-style:none;background:var(--bg);border:2px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0b1a4a22}
+#suggest li{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;cursor:pointer}
+#suggest li:hover{background:var(--sel)}
+#suggest li[aria-selected=true]{background:var(--focus-bg);outline:3px solid var(--focus);outline-offset:-3px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:32px;align-items:start;padding-block:28px 48px}
+.layout.one{grid-template-columns:minmax(0,820px)}
+h1{font-size:clamp(28px,3.4vw,38px);line-height:1.1;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance;color:var(--brand)}
+.summary{margin:0 0 18px;color:var(--muted);font-weight:600}
+.mini{font-size:17px;margin:0 0 10px}
+.filters{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:18px}
+.frow{display:flex;flex-wrap:wrap;gap:18px 28px;align-items:flex-end}
+fieldset{border:0;padding:0;margin:0}
+legend{font-weight:700;font-size:15px;padding:0;margin-bottom:6px}
+.seg,.checks{display:flex;flex-wrap:wrap;gap:8px}
+.seg legend,.checks legend{width:100%}
+.seg{position:relative}
+.seg input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.seg label,.chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:2px solid var(--line);border-radius:999px;background:var(--bg);font-weight:700;cursor:pointer}
+.seg input:checked+label{background:var(--btn);border-color:var(--btn);color:var(--btn-ink)}
+.seg input:checked+label::before{content:"\2713"}
+.seg input:focus-visible+label{outline:3px solid var(--focus);outline-offset:3px}
+.chip{padding-left:12px}
+.chip input{width:22px;height:22px;margin:0;accent-color:var(--btn)}
+.chip input:focus-visible{outline:none}
+.chip:has(input:checked){border-color:var(--btn);background:var(--sel)}
+.chip:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:3px}
+.count{font-weight:600;font-size:14px;padding:0 8px;border-radius:999px;background:var(--surface);color:var(--ink)}
+.seg input:checked+label .count{background:#ffffff33;color:inherit}
+.results{list-style:none;margin:0;padding:0;background:var(--bg);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.result{padding:18px 22px;border-top:1px solid var(--line)}
+.result:first-child{border-top:0}
+.result:has(a:focus-visible){background:var(--focus-bg);box-shadow:inset 6px 0 0 var(--focus)}
+.src{margin:0;font-size:15px;color:var(--muted)}
+.result h3{margin:4px 0;font-size:21px;line-height:1.3}
+.result{position:relative}
+.result h3 a{text-underline-offset:3px}
+.result h3 a::after{content:"";position:absolute;inset:0} /* whole card is the click target; focus ring stays on the title */
+.result h3 a:hover{text-decoration-thickness:3px}
+.snip{margin:0 0 10px}
+.facts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0;font-size:15px}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 10px;border-radius:999px;font-weight:700;font-size:14px;background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.badge.free{background:var(--free-bg);color:var(--free-ink);border-color:transparent}.badge.free::before{content:"\2713"}
+.badge.paid{background:var(--paid-bg);color:var(--paid-ink);border-color:transparent}.badge.paid::before{content:"$"}
+.badge.ended{background:var(--end-bg);color:var(--end-ink);border-style:dashed}
+.when{font-weight:700;white-space:nowrap}
+.more-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px;color:var(--muted)}
+.side{display:grid;gap:16px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.card-body{padding:16px 18px}
+.card h2{font-size:21px;margin:0 0 4px;color:var(--brand)}
+.card p{margin:0 0 8px}
+.legend,.rel,.pop,.recover{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.legend li{display:flex;align-items:center;gap:10px;font-weight:600}
+.rel a,.pop a,.cta{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;font-weight:600}
+.pop{display:flex;flex-wrap:wrap;gap:8px}
+.pop a{padding:0 16px;border:2px solid var(--line);border-radius:999px;background:var(--bg);text-decoration:none}
+.recover{gap:10px;margin-bottom:22px}
+.empty{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+.empty>p{margin-top:0;max-width:62ch}
+.kicker{margin:0 0 6px;font-weight:700;color:var(--muted)}
+.back-row{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin:6px 0 18px}
+.back-row a{display:inline-flex;align-items:center;min-height:44px;font-weight:700}
+.pos{color:var(--muted)}
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:0 0 16px}
+.dl div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.dl dt{font-size:14px;font-weight:700;color:var(--muted)}.dl dd{margin:0;font-weight:700;font-size:18px}
+.body{max-width:68ch}
+.map-sec{margin-top:22px}
+.map-sec h2{font-size:24px;margin:0 0 4px;color:var(--brand)}
+.hint{margin:0 0 12px;color:var(--muted)}
+svg.map{display:block;width:100%;height:auto;aspect-ratio:600/260;border-radius:12px;border:1px solid var(--line)}
+.card svg.map{border:0;border-radius:0;border-bottom:1px solid var(--line)}
+.m-bg{fill:var(--m-bg)}.m-band{fill:var(--m-band)}.m-road{fill:var(--m-road);stroke:var(--m-edge)}.m-bld{fill:var(--m-bld);stroke:var(--m-edge)}
+.m-lab{fill:var(--m-lab);font:700 13px system-ui,sans-serif;letter-spacing:.06em}
+.mk-shape{stroke:#fff;stroke-width:3}.mk-letter{fill:#fff;font:800 16px system-ui,sans-serif}
+.tag rect{fill:#ffffff;stroke:#1b2433;stroke-width:1.5}.tag text{fill:#141a26;font:700 15px system-ui,sans-serif}
+.ring{fill:none;stroke:var(--focus);stroke-width:5;opacity:0}
+svg.map.picking .mk{opacity:.3}svg.map .mk.on{opacity:1}svg.map .mk.on .ring{opacity:1}
+.features{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.feat{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:8px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.feat[aria-pressed=true]{border-color:var(--focus);background:var(--focus-bg)}
+.feat .where{display:block;font-size:15px;color:var(--muted)}
+.key{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;color:#fff;font-weight:800;font-size:15px;border:2px solid #fff;box-shadow:0 0 0 1px #1b2433}
+.key.s0{border-radius:4px}.key.s1{border-radius:50%}.key.s2{transform:rotate(45deg) scale(.86)}.key.s2 span{transform:rotate(-45deg)}
+.home p{max-width:60ch}
+footer{border-top:1px solid var(--line);padding-block:18px 30px;color:var(--muted);font-size:15px}
+footer details{margin-top:10px}
+footer summary{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:var(--link);cursor:pointer}
+footer ul{margin:6px 0 0;padding-left:20px}
+kbd{font:inherit;font-weight:700;padding:0 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--bg)}
+@media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.top-row{grid-template-columns:minmax(0,1fr);gap:10px}.result{padding:16px}.frow{gap:14px}}
+@media(prefers-reduced-motion:no-preference){.result,.feat,.seg label,.chip{transition:background-color .15s}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main-heading" id="skip">Skip to results</a>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="#home" id="brand" aria-label="Fieldnote home"><span class="mark" aria-hidden="true"><i></i></span>fieldnote<b>.</b></a>
+    <form class="search" role="search" id="search-form" autocomplete="off">
+      <label for="q" class="search-label">Search the campus index</label>
+      <div class="box">
+        <input id="q" type="text" inputmode="search" enterkeyhint="search" maxlength="120" spellcheck="false"
+          role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggest">
+        <button type="button" class="icon-btn" id="clear" aria-label="Clear search" hidden>&times;</button>
+        <button type="submit" class="btn" id="go"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>Search</button>
+      </div>
+      <ul id="suggest" role="listbox" aria-label="Suggested searches" hidden></ul>
+    </form>
+  </div>
+</header>
+<div id="live" class="sr" role="status" aria-live="polite"></div>
+<div class="wrap layout" id="page"></div>
+<footer class="wrap">
+  Fieldnote Search · Fictional campus index · All entries are sample data · Accessible redesign prototype (same entries and ranking as the original).
+  <details>
+    <summary>Keyboard tips</summary>
+    <ul>
+      <li><kbd>Tab</kbd> and <kbd>Shift</kbd>+<kbd>Tab</kbd> move between controls; a thick ring and a yellow card show where you are.</li>
+      <li><kbd>Enter</kbd> runs a search, opens a result or follows a link. <kbd>&darr;</kbd> <kbd>&uarr;</kbd> move through suggestions; <kbd>Esc</kbd> closes them.</li>
+      <li>Arrow keys change the Type. <kbd>Space</kbd> turns Free or On campus on and off. Results update without moving you.</li>
+      <li>"Back to results" or <kbd>Alt</kbd>+<kbd>&larr;</kbd> returns you to the result you opened.</li>
+    </ul>
+  </details>
+</footer>
+<script>
+{
+/* Marker colours used on map entries */
+const BLUE = "#4151ca", ORANGE = "#cf6641", GREEN = "#5b9a52", PURPLE = "#8a55c4";
+const NORTH_QUAD = [{ x: "47%", y: "27%", c: BLUE, label: "Repair stand" }, { x: "73%", y: "57%", c: ORANGE, label: "Bike parking" }];
+
+const entries = [
+  /* Cycling: guides */
+  { id: "bike-hub", type: "Guides", source: "Campus Cycle Hub", path: "cycling › repairs", title: "Campus bike repair and tune-ups",
+    snippet: "Find self-service tools, drop-in help, and beginner repair workshops around campus.",
+    body: "Borrow an Allen key, tire levers, or a floor pump at the Cycle Hub desk in the Student Centre. Drop-in repair help runs from 12:00 p.m. to 4:00 p.m. on weekdays. Basic tools are free to borrow.",
+    metadata: "Campus Services · Updated Nov 12", keywords: "bicycle flat tire parts toolkit", campus: true, free: true },
+  { id: "tool-loans", type: "Guides", source: "Student Centre", path: "services › tool loans", title: "Borrow bike repair tools at the Student Centre",
+    snippet: "Check what is in the campus tool kit and where you can pick it up for the afternoon.",
+    body: "Show a student card at the service desk to borrow a toolkit. The kit includes tire levers, metric hex keys, and a pump. Return it before the desk closes at 5:00 p.m.",
+    metadata: "Loan desk · Weekdays", keywords: "campus bicycle bike repair equipment", campus: true, free: true },
+  { id: "riverside", type: "Guides", source: "Riverside Cycles", path: "services › tune-ups", title: "Riverside bike repairs and tune-ups",
+    snippet: "Book a paid tune-up near campus or ask about the student rate for basic repairs.",
+    body: "Riverside Cycles is at 14 River Street. A basic tune-up starts at $45. Drop off your bike between 10:00 a.m. and 5:00 p.m. from Tuesday to Saturday.",
+    metadata: "River Street · Off campus", keywords: "campus bike bicycle repair shop", campus: false, free: false },
+  { id: "brake-guide", type: "Guides", source: "Campus Cycle Hub", path: "guides › brakes", title: "Check your bike brakes before a ride",
+    snippet: "A quick checklist for spotting worn pads, loose cables, and brake levers that need attention.",
+    body: "Before you ride, squeeze each brake lever and check that the brake engages. If the lever nearly touches the grip or a pad appears worn, ask a mechanic at the Cycle Hub.",
+    metadata: "Bike maintenance · Guide", keywords: "campus bike bicycle repair brakes", campus: true, free: true },
+  { id: "report-rack", type: "Guides", source: "Campus Facilities", path: "requests › cycling", title: "Report a damaged bike rack or pump",
+    snippet: "Tell Facilities about a repair station or bike rack that needs maintenance.",
+    body: "Contact the Facilities desk and specify the nearest building. The North Quad stand and East Gate racks have distinct location names.",
+    metadata: "Campus Services · Requests", keywords: "campus bike bicycle repair pump", campus: true, free: true },
+  { id: "bike-lock", type: "Guides", source: "Campus Security", path: "safety › cycling", title: "Lock your bike and register it with Campus Security",
+    snippet: "Learn which locks work best and how to register your bike's serial number for free.",
+    body: "Use a U-lock through the frame and the rear wheel. Register the serial number at the Campus Security office in Hartley Hall. Registration is free and takes about five minutes.",
+    metadata: "Hartley Hall · Weekdays", keywords: "campus bike bicycle lock theft parking", campus: true, free: true },
+  { id: "bike-rental", type: "Guides", source: "Campus Cycle Hub", path: "cycling › rentals", title: "Rent a campus bike by the term",
+    snippet: "Term rentals include a lock, lights, and one free tune-up at the Cycle Hub.",
+    body: "Term rentals cost $60 and include a lock, front and rear lights, and one free repair visit. Pick up the bike at the Cycle Hub desk with a student card.",
+    metadata: "Student Centre · Term rental", keywords: "campus bike bicycle rental hire", campus: true, free: false },
+  { id: "spoke-shop", type: "Guides", source: "Spoke & Chain", path: "shops › repairs", title: "Spoke & Chain same-day bike repair",
+    snippet: "A downtown shop with same-day flat tire repairs and a 10% student discount.",
+    body: "Spoke & Chain is at 220 King Street. Flat tire repair costs $18 and is usually ready the same day. Bring a student card for the discount.",
+    metadata: "King Street · Off campus", keywords: "bike bicycle repair shop flat tire downtown", campus: false, free: false },
+
+  /* Cycling: maps */
+  { id: "north-quad", type: "Maps", source: "Facilities Map", path: "campus › cycling", title: "North Quad bike repair stand map",
+    snippet: "See the North Quad repair stand and nearby bike parking on the campus map.",
+    body: "Use the map to distinguish the two cycling facilities in North Quad. The repair stand has a pump and tools for basic bike repairs.",
+    metadata: "North Quad · Open all day", keywords: "bicycle pump map location", campus: true, free: true,
+    map: { labels: ["NORTH QUAD", "COLLEGE WALK"], markers: NORTH_QUAD } },
+  { id: "east-gate", type: "Maps", source: "Facilities Map", path: "campus › entrances", title: "East Gate bike parking and bus stops",
+    snippet: "Find bike racks and bus stops at the east entrance to campus.",
+    body: "East Gate has covered racks just inside the entrance, near the bus shelter on Campus Road. The bike route continues south toward the Recreation Annex.",
+    metadata: "East Campus · Open all day", keywords: "campus bike bicycle parking map commute bus", campus: true, free: true,
+    map: { labels: ["EAST GATE", "CAMPUS ROAD"], markers: [{ x: "30%", y: "40%", c: ORANGE, label: "Bike racks" }, { x: "64%", y: "22%", c: GREEN, label: "Bus shelter" }] } },
+  { id: "south-lot", type: "Maps", source: "Facilities Map", path: "campus › cycling", title: "South Lot covered bike shelter map",
+    snippet: "Locate the covered bike shelter and the air pump beside the South Lot.",
+    body: "The covered shelter holds 60 bikes. The air pump is on the north wall of the shelter, next to the lighting post.",
+    metadata: "South Campus · Open all day", keywords: "campus bike bicycle parking pump shelter map", campus: true, free: true,
+    map: { labels: ["SOUTH LOT", "LAKE PATH"], markers: [{ x: "38%", y: "55%", c: ORANGE, label: "Bike shelter" }, { x: "44%", y: "30%", c: BLUE, label: "Air pump" }] } },
+
+  /* Cycling: events */
+  { id: "flat-tire", type: "Events", source: "Campus Cycle Hub", path: "events › workshops", title: "Fix a Flat Tire workshop",
+    snippet: "Bring your bike to a hands-on flat tire repair session at the Student Centre. Tools and practice tubes are provided.",
+    body: "The free workshop takes place on Nov 28 at 1:00 p.m. in the Student Centre, room 112. Learn how to remove a wheel, find a puncture, and patch an inner tube. Registration is available at the Cycle Hub desk.",
+    metadata: "Nov 28 · 1:00 p.m.", keywords: "campus bike bicycle repair class workshop", campus: true, free: true },
+  { id: "gear-clinic", type: "Events", source: "Student Union", path: "events › recreation", title: "Bike repair clinic for gears and chains",
+    snippet: "Learn to quiet a noisy chain, adjust gears, and leave with a smoother ride.",
+    body: "The clinic takes place on Dec 3 at 4:00 p.m. in the Recreation Annex. The registration fee is $8 and includes a small bottle of chain lubricant.",
+    metadata: "Dec 3 · 4:00 p.m.", keywords: "campus bike bicycle repair class workshop", campus: true, free: false },
+  { id: "winter-ride", type: "Events", source: "Ride Together", path: "events › maintenance", title: "Winter bike maintenance workshop",
+    snippet: "Learn how to clean and store a bike after riding in snow and road salt.",
+    body: "Bring a used rag and a bike light to the free session on Dec 8 at 2:00 p.m. at the Riverside Community Centre.",
+    metadata: "Dec 8 · 2:00 p.m.", keywords: "campus bike bicycle repair winter workshop", campus: false, free: true },
+  { id: "group-ride", type: "Events", source: "Campus Cycling Club", path: "events › rides", title: "Campus cycling club beginner ride",
+    snippet: "Join a short group ride from the Student Centre and get familiar with campus bike routes.",
+    body: "Meet on Dec 5 at 3:30 p.m. outside the Student Centre. Bring a bike and a helmet. Volunteers will explain the route before the free ride begins.",
+    metadata: "Dec 5 · 3:30 p.m.", keywords: "campus bike bicycle cycling beginner route", campus: true, free: true },
+  { id: "wheel-true", type: "Events", source: "Spoke & Chain", path: "events › classes", title: "Wheel truing and spoke repair class",
+    snippet: "A paid evening class on straightening a bent wheel and replacing a broken spoke.",
+    body: "The class runs on Dec 10 at 6:30 p.m. at Spoke & Chain, 220 King Street. The fee is $25 and includes a spoke key to take home.",
+    metadata: "Dec 10 · 6:30 p.m.", keywords: "bike bicycle repair class workshop wheel", campus: false, free: false },
+  { id: "bike-swap", type: "Events", source: "Campus Sustainability Office", path: "events › community", title: "Used bike swap and free safety check",
+    snippet: "Buy, sell, or trade a used bike. Volunteer mechanics check brakes and tires at no cost.",
+    body: "The swap runs on Dec 1 from 10:00 a.m. to 2:00 p.m. in the Student Centre atrium. Safety checks are free. Sellers should arrive before 9:30 a.m.",
+    metadata: "Dec 1 · 10:00 a.m.", keywords: "campus bike bicycle swap sale safety check", campus: true, free: true },
+  { id: "past-workshop", type: "Events", source: "Campus Cycle Hub", path: "events › archive", title: "Bike lights and visibility workshop (past event)",
+    snippet: "This session has ended. See upcoming Cycle Hub workshops for new dates.",
+    body: "This workshop took place on Nov 14 at 1:00 p.m. in the Student Centre, room 112. It has ended and registration is closed.",
+    metadata: "Nov 14 · Ended", keywords: "campus bike bicycle repair workshop lights", campus: true, free: true },
+
+  /* Library */
+  { id: "study-rooms", type: "Guides", source: "Campus Library", path: "library › study spaces", title: "Book a library study room",
+    snippet: "Find group study rooms and learn how to reserve a time.",
+    body: "Group rooms seat up to four people. Reserve a room at the main library desk or visit the library website during opening hours. Bookings are limited to two hours a day.",
+    metadata: "Library · Study spaces", keywords: "campus library quiet room reservation book", campus: true, free: true },
+  { id: "quiet-study", type: "Maps", source: "Facilities Map", path: "campus › library", title: "Library quiet study floor map",
+    snippet: "Find the quiet study area and the nearest elevator in the main library.",
+    body: "The quiet study area is on the third floor. The elevator is next to the main entrance.",
+    metadata: "Campus Library · Third floor", keywords: "campus library study rooms map quiet", campus: true, free: true,
+    map: { labels: ["THIRD FLOOR", "MAIN STAIRS"], markers: [{ x: "28%", y: "30%", c: PURPLE, label: "Quiet study" }, { x: "70%", y: "62%", c: BLUE, label: "Elevator" }] } },
+  { id: "library-hours", type: "Guides", source: "Campus Library", path: "library › hours", title: "Library hours during exams",
+    snippet: "The main library stays open until 2:00 a.m. from Dec 6 to Dec 20.",
+    body: "From Dec 6 to Dec 20 the main library opens at 7:00 a.m. and closes at 2:00 a.m. A student card is needed after 10:00 p.m.",
+    metadata: "Library · Exam season", keywords: "campus library hours exams open late study", campus: true, free: true },
+  { id: "citation-workshop", type: "Events", source: "Campus Library", path: "events › research", title: "Citation and reference manager workshop",
+    snippet: "Learn to collect sources and format citations with a free reference manager.",
+    body: "The workshop runs on Dec 2 at 11:00 a.m. in Library room 204. Bring a laptop. The session is free.",
+    metadata: "Dec 2 · 11:00 a.m.", keywords: "campus library research citation workshop", campus: true, free: true },
+  { id: "printing", type: "Guides", source: "Campus Library", path: "library › printing", title: "Print and scan at the library",
+    snippet: "Black and white prints cost 10 cents a page. Scanning to email is free.",
+    body: "Printers are on the first floor. Load money onto your student card at the self-service kiosk. Colour prints cost 50 cents a page.",
+    metadata: "Library · First floor", keywords: "campus library print scan copy", campus: true, free: false },
+  { id: "laptop-loan", type: "Guides", source: "Campus Library", path: "library › equipment", title: "Borrow a laptop or charger",
+    snippet: "Laptops and phone chargers can be borrowed for four hours at the main desk.",
+    body: "Show a student card at the main desk. Laptops are loaned for four hours and must stay in the library. Late returns pause borrowing for one week.",
+    metadata: "Library · Main desk", keywords: "campus library laptop charger loan equipment", campus: true, free: true },
+
+  /* Transit */
+  { id: "bus-pass", type: "Guides", source: "Campus Transit", path: "transit › passes", title: "Activate your student bus pass",
+    snippet: "Learn where to pick up your transit pass and load it onto your student card.",
+    body: "Bring your student card to the Transit desk in the Student Centre. The desk is open from 9:00 a.m. to 5:00 p.m. on weekdays. The term pass costs $95.",
+    metadata: "Student Centre · Weekdays", keywords: "campus bus transit student pass", campus: true, free: false },
+  { id: "commuter-session", type: "Events", source: "Campus Transit", path: "events › commuting", title: "Getting to campus by bus",
+    snippet: "Find out which routes serve campus and how to read the transit timetable.",
+    body: "This free orientation runs on Dec 4 at noon in the Student Centre lobby. Bring any questions about buses, transfers, or the student pass.",
+    metadata: "Dec 4 · 12:00 p.m.", keywords: "campus student bus transit workshop", campus: true, free: true },
+  { id: "bus-stops", type: "Maps", source: "Facilities Map", path: "campus › transit", title: "Campus bus stops map",
+    snippet: "See the three campus bus stops and which routes stop at each one.",
+    body: "Routes 4 and 12 stop at East Gate. Route 7 stops at the Library loop. The night bus stops at the Student Centre after 11:00 p.m.",
+    metadata: "Campus wide · Updated Nov 3", keywords: "campus bus transit stops map routes", campus: true, free: true,
+    map: { labels: ["LIBRARY LOOP", "CAMPUS ROAD"], markers: [{ x: "22%", y: "35%", c: GREEN, label: "Route 7" }, { x: "58%", y: "20%", c: ORANGE, label: "Routes 4 and 12" }, { x: "78%", y: "64%", c: PURPLE, label: "Night bus" }] } },
+  { id: "night-shuttle", type: "Guides", source: "Campus Security", path: "safety › shuttle", title: "Night safety shuttle",
+    snippet: "A free shuttle runs from the library to residences every 20 minutes after dark.",
+    body: "The shuttle runs from 6:00 p.m. to 1:00 a.m. Board at the Library loop. Show a student card to the driver.",
+    metadata: "Library loop · Evenings", keywords: "campus bus shuttle night safety transit", campus: true, free: true },
+
+  /* Food */
+  { id: "dining-hours", type: "Guides", source: "Campus Dining", path: "dining › hours", title: "Dining hall hours and meal plans",
+    snippet: "Check opening hours for the three dining halls and compare meal plan prices.",
+    body: "Commons Hall is open from 7:30 a.m. to 8:00 p.m. Meal plans start at $1,450 a term. Day visitors can pay $12 at the door.",
+    metadata: "Campus Dining · Updated Nov 1", keywords: "campus dining food meal plan hall cafeteria", campus: true, free: false },
+  { id: "food-bank", type: "Guides", source: "Student Union", path: "services › food", title: "Campus food bank",
+    snippet: "Pick up free groceries with a student card. No sign-up is needed.",
+    body: "The food bank is in the Student Centre basement, room B12. It is open Tuesday and Thursday from 1:00 p.m. to 6:00 p.m.",
+    metadata: "Student Centre · Tue and Thu", keywords: "campus food bank free groceries", campus: true, free: true },
+  { id: "dining-map", type: "Maps", source: "Facilities Map", path: "campus › dining", title: "Places to eat on campus map",
+    snippet: "Find the dining halls, cafés, and microwave stations on campus.",
+    body: "Commons Hall is beside North Quad. The Library café is on the first floor. Microwave stations are in the Student Centre.",
+    metadata: "Campus wide · Open daily", keywords: "campus dining food cafe map microwave", campus: true, free: true,
+    map: { labels: ["NORTH QUAD", "COLLEGE WALK"], markers: [{ x: "20%", y: "48%", c: ORANGE, label: "Commons Hall" }, { x: "52%", y: "24%", c: GREEN, label: "Library café" }, { x: "75%", y: "66%", c: BLUE, label: "Microwaves" }] } },
+  { id: "cooking-class", type: "Events", source: "Campus Dining", path: "events › food", title: "Cooking on a budget class",
+    snippet: "Cook three cheap meals in one hour with a campus chef.",
+    body: "The class runs on Dec 6 at 5:00 p.m. in the Commons Hall teaching kitchen. The fee is $5 and covers ingredients.",
+    metadata: "Dec 6 · 5:00 p.m.", keywords: "campus food cooking class workshop budget", campus: true, free: false },
+
+  /* Health and wellness */
+  { id: "health-clinic", type: "Guides", source: "Student Health", path: "health › clinic", title: "Book an appointment at Student Health",
+    snippet: "See a nurse or doctor on campus. Same-day appointments open at 8:30 a.m.",
+    body: "Student Health is in Hartley Hall, second floor. Call the front desk or visit in person to book. Appointments are free with student health coverage.",
+    metadata: "Hartley Hall · Weekdays", keywords: "campus health clinic doctor nurse appointment", campus: true, free: true },
+  { id: "flu-clinic", type: "Events", source: "Student Health", path: "events › health", title: "Free flu shot clinic",
+    snippet: "Get a free flu shot on campus. Walk in with a student card.",
+    body: "The clinic runs on Nov 30 from 10:00 a.m. to 3:00 p.m. in the Recreation Annex. No appointment is needed.",
+    metadata: "Nov 30 · 10:00 a.m.", keywords: "campus health flu shot vaccine clinic", campus: true, free: true },
+  { id: "gym-hours", type: "Guides", source: "Recreation Annex", path: "recreation › gym", title: "Gym and pool hours",
+    snippet: "The gym opens at 6:00 a.m. on weekdays. Pool lanes can be booked online.",
+    body: "The gym is open from 6:00 a.m. to 11:00 p.m. on weekdays and from 8:00 a.m. to 8:00 p.m. on weekends. Access is included in student fees.",
+    metadata: "Recreation Annex · Daily", keywords: "campus gym pool recreation fitness hours", campus: true, free: true },
+  { id: "yoga", type: "Events", source: "Recreation Annex", path: "events › fitness", title: "Exam stress yoga drop-in",
+    snippet: "A gentle one-hour yoga class for all levels during exam season.",
+    body: "Drop in on Dec 9 at 7:00 p.m. in Studio B of the Recreation Annex. Mats are provided. The class is free.",
+    metadata: "Dec 9 · 7:00 p.m.", keywords: "campus yoga fitness wellness exam stress", campus: true, free: true },
+
+  /* Housing and admin */
+  { id: "residence-laundry", type: "Guides", source: "Residence Life", path: "housing › laundry", title: "Residence laundry rooms",
+    snippet: "Each residence has a laundry room. A wash costs $2.25 on your student card.",
+    body: "Laundry rooms are in each residence basement and are open all day. Report a broken machine at the residence front desk.",
+    metadata: "Residences · Open all day", keywords: "campus residence housing laundry", campus: true, free: false },
+  { id: "id-card", type: "Guides", source: "Registrar", path: "services › student card", title: "Replace a lost student card",
+    snippet: "Order a new student card at the Registrar. A replacement costs $20.",
+    body: "Visit the Registrar in Hartley Hall with photo ID. Replacement cards are printed while you wait. The fee is $20.",
+    metadata: "Hartley Hall · Weekdays", keywords: "campus student card id lost replace registrar", campus: true, free: false },
+  { id: "lost-found", type: "Guides", source: "Campus Security", path: "safety › lost and found", title: "Lost and found",
+    snippet: "Check the lost and found for keys, bottles, phones, and bike lights.",
+    body: "Lost items are kept at the Campus Security office in Hartley Hall for 30 days. Bring photo ID to collect an item.",
+    metadata: "Hartley Hall · Daily", keywords: "campus lost found keys phone security", campus: true, free: true },
+  { id: "career-fair", type: "Events", source: "Career Centre", path: "events › careers", title: "Winter career fair",
+    snippet: "Meet 40 employers hiring for co-op and summer jobs.",
+    body: "The fair runs on Dec 2 from 10:00 a.m. to 3:00 p.m. in the Student Centre atrium. Bring printed copies of your resume.",
+    metadata: "Dec 2 · 10:00 a.m.", keywords: "campus career fair jobs co-op employers", campus: true, free: true },
+  { id: "parking-permit", type: "Guides", source: "Parking Services", path: "transit › parking", title: "Buy a car parking permit",
+    snippet: "Term permits for the South Lot cost $180. Daily passes are sold at the gate.",
+    body: "Buy a term permit at Parking Services in Hartley Hall. Daily passes cost $9 at the South Lot pay station.",
+    metadata: "South Lot · Term permit", keywords: "campus car parking permit lot", campus: true, free: false },
+];
+
+const categoryNames = ["All", "Maps", "Events", "Guides"];
+const filterNames = { all: "Any result", free: "Free only", campus: "On campus" };
+const suggestions = ["campus bike repair", "bike repair workshop", "bike parking", "bike rental", "library study rooms", "library hours",
+  "student bus pass", "bus stops", "dining hall hours", "food bank", "flu shot", "gym hours", "lost student card", "career fair"];
+const relatedByTopic = [
+  { test: /bike|bicycle|cycling/i, terms: ["bike repair workshop", "bike parking", "campus bike repair", "bike rental"] },
+  { test: /library|study|print|laptop/i, terms: ["library study rooms", "library hours", "laptop loan"] },
+  { test: /bus|transit|shuttle|parking/i, terms: ["student bus pass", "bus stops", "night shuttle"] },
+  { test: /food|dining|meal|cook/i, terms: ["dining hall hours", "food bank", "cooking class"] },
+  { test: /health|flu|gym|yoga/i, terms: ["flu shot", "gym hours", "student health"] },
+];
+const defaultRelated = ["campus bike repair", "library study rooms", "student bus pass"];
+const defaultQuery = "campus bike repair";
+const pageSize = 5;
+
+const TYPES = categoryNames, SING = { Maps: "Map", Events: "Event", Guides: "Guide" }, STEP = pageSize;
+const SHAPES = ["Square", "Round", "Diamond"], LET = "ABCDEF";
+const DEEP = { "#4151ca": "#3343be", "#cf6641": "#b3501f", "#5b9a52": "#3f7a37", "#8a55c4": "#7444b0" };
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const page = $("page"), q = $("q"), live = $("live"), sug = $("suggest"), clearBtn = $("clear");
+
+/* Ranking copied unchanged from the original so both versions return the same results */
+function rank(query) {
+  const words = (query.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).filter(word => word.length > 1);
+  if (!words.length) return [];
+  const results = [];
+  for (const entry of entries) {
+    const haystack = [entry.title, entry.snippet, entry.keywords, entry.source].join(" ").toLowerCase();
+    const matched = words.filter(word => haystack.includes(word));
+    if (matched.length < Math.ceil(words.length * 0.67)) continue;
+    const exact = entry.title.toLowerCase().includes(query.toLowerCase()) ? 12 : 0;
+    const titleHits = matched.filter(word => entry.title.toLowerCase().includes(word)).length;
+    results.push({ entry, score: exact + matched.length * 4 + titleHits * 2 });
+  }
+  return results.sort((a, b) => b.score - a.score).map(match => match.entry);
+}
+
+function readRoute() {
+  const h = location.hash.slice(1);
+  if (h === "home") return { home: true, q: "", type: "All", free: false, campus: false, n: STEP, item: "" };
+  const p = new URLSearchParams(h);
+  return { home: false, q: (p.get("q") ?? defaultQuery).trim().slice(0, 120), type: TYPES.includes(p.get("type")) ? p.get("type") : "All",
+    free: p.get("free") === "1", campus: p.get("campus") === "1", n: Math.max(STEP, parseInt(p.get("n"), 10) || STEP), item: p.get("item") || "" };
+}
+let state = readRoute(), intent = null, lastOpener = "", rendered = false;
+function route(o = {}) {
+  const s = { ...readRoute(), ...o }; /* build from the live hash so quick key presses never undo each other */
+  if (s.home) return "#home";
+  const p = new URLSearchParams();
+  p.set("q", s.q);
+  if (s.type !== "All") p.set("type", s.type);
+  if (s.free) p.set("free", "1");
+  if (s.campus) p.set("campus", "1");
+  if (s.n > STEP) p.set("n", s.n);
+  if (s.item) p.set("item", s.item);
+  return "#" + p.toString();
+}
+const fresh = term => route({ home: false, q: term, type: "All", free: false, campus: false, n: STEP, item: "" });
+function nav(hash, next) { intent = next || null; if (location.hash === hash) render(); else location.hash = hash; }
+const filtered = (over = {}) => { const t = { ...state, ...over };
+  return rank(t.q).filter(e => (t.type === "All" || e.type === t.type) && (!t.free || e.free) && (!t.campus || e.campus)); };
+const activeFilters = () => [state.type !== "All" ? state.type : "", state.free ? "Free only" : "", state.campus ? "On campus only" : ""].filter(Boolean);
+const ended = e => /ended/i.test(e.metadata);
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const titleCase = s => s.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+const where = m => { const x = parseFloat(m.x), y = parseFloat(m.y);
+  const v = y < 34 ? "upper" : y < 67 ? "middle" : "lower", h = x < 34 ? "left" : x < 67 ? "centre" : "right";
+  return v === "middle" && h === "centre" ? "centre of the map" : `${v} ${h} of the map`; };
+const keyHTML = (m, i) => `<span class="key s${i % 3}" style="background:${DEEP[m.c] || m.c}" aria-hidden="true"><span>${LET[i]}</span></span>`;
+
+function mapSvg(map, mini) {
+  const pts = map.markers.map((m, i) => {
+    const cx = parseFloat(m.x) / 100 * 600 + 10, cy = parseFloat(m.y) / 100 * 260 + 10, r = 16, fill = DEEP[m.c] || m.c;
+    const shape = i % 3 === 1 ? `<circle class="mk-shape" cx="${cx}" cy="${cy}" r="${r}" fill="${fill}"/>`
+      : `<rect class="mk-shape" x="${cx - r + 1}" y="${cy - r + 1}" width="${2 * r - 2}" height="${2 * r - 2}" rx="3" fill="${fill}"${i % 3 === 2 ? ` transform="rotate(45 ${cx} ${cy})"` : ""}/>`;
+    const tw = Math.round(m.label.length * 8.4 + 22), right = cx + r + 10 + tw < 592, tx = right ? cx + r + 10 : cx - r - 10 - tw;
+    const tag = mini ? "" : `<g class="tag"><rect x="${tx}" y="${cy - 15}" width="${tw}" height="30" rx="7"/><text x="${tx + 11}" y="${cy + 5}">${esc(m.label)}</text></g>`;
+    return `<g class="mk" data-m="${i}"><circle class="ring" cx="${cx}" cy="${cy}" r="${r + 11}"/>${shape}<text class="mk-letter" x="${cx}" y="${cy + 6}" text-anchor="middle">${LET[i]}</text>${tag}</g>`;
+  }).join("");
+  const label = titleCase(map.labels[0]);
+  const a11y = mini ? `aria-hidden="true" focusable="false"` : `role="img" aria-labelledby="map-t map-d"`;
+  const desc = mini ? "" : `<title id="map-t">Map of ${esc(label)}</title><desc id="map-d">${map.markers.map((m, i) => `${esc(m.label)}: ${SHAPES[i % 3].toLowerCase()} marker ${LET[i]}, ${where(m)}`).join("; ")}.</desc>`;
+  return `<svg class="map" viewBox="0 0 600 260" ${a11y}>${desc}<rect class="m-bg" width="600" height="260"/>
+    <path class="m-band" d="M0 40 L600 -200 L600 -110 L0 130Z M0 190 L600 -50 L600 30 L0 270Z"/>
+    <rect class="m-road" x="-80" y="62" width="760" height="24" transform="rotate(-13 300 74)"/>
+    <rect class="m-road" x="-80" y="156" width="760" height="24" transform="rotate(10 300 168)"/>
+    <rect class="m-road" x="-80" y="112" width="760" height="24" transform="rotate(-66 300 124)"/>
+    <rect class="m-bld" x="52" y="104" width="64" height="38" rx="5" transform="rotate(-12 84 123)"/>
+    <rect class="m-bld" x="440" y="136" width="64" height="38" rx="5" transform="rotate(10 472 155)"/>
+    <rect class="m-bld" x="400" y="24" width="64" height="38" rx="5" transform="rotate(-12 432 43)"/>
+    <rect class="m-bld" x="500" y="204" width="64" height="38" rx="5" transform="rotate(10 532 223)"/>
+    <text class="m-lab" x="16" y="26">${esc(map.labels[0])}</text><text class="m-lab" x="24" y="244">${esc(map.labels[1])}</text>${pts}</svg>`;
+}
+
+function resultItem(e) {
+  const meta = e.type === "Events" ? (ended(e) ? `When: ${e.metadata.replace(" · Ended", "")} (ended)` : `When: ${e.metadata}`) : e.metadata;
+  return `<li class="result"><article aria-labelledby="t-${esc(e.id)}">
+    <p class="src">${esc(e.source)} <span aria-hidden="true">›</span> ${esc(e.path)}</p>
+    <h3 id="t-${esc(e.id)}"><a href="${esc(route({ item: e.id }))}" id="open-${esc(e.id)}" data-open="${esc(e.id)}">${esc(e.title)}</a></h3>
+    <p class="snip">${esc(e.snippet)}</p>
+    <p class="facts"><span class="badge">${SING[e.type]}</span><span class="badge ${e.free ? "free" : "paid"}">${e.free ? "Free" : "Paid"}</span>${e.campus ? "" : `<span class="badge">Off campus</span>`}${ended(e) ? `<span class="badge ended">Ended</span>` : ""}<span class="when">${esc(meta)}</span></p>
+  </article></li>`;
+}
+
+function filterBar() {
+  const counts = TYPES.map(t => [t, filtered({ type: t }).length]);
+  const chip = (id, on, text, n) => `<label class="chip"><input type="checkbox" id="${id}"${on ? " checked" : ""}> ${text} <span class="count">${n}<span class="sr"> results</span></span></label>`;
+  return `<section class="filters" aria-labelledby="fh"><h2 id="fh" class="mini">Narrow these results</h2><div class="frow">
+    <fieldset class="seg"><legend>Type</legend>${counts.map(([t, n]) => `<input type="radio" name="type" id="type-${t}" value="${t}"${state.type === t ? " checked" : ""}><label for="type-${t}">${t} <span class="count">${n}<span class="sr"> results</span></span></label>`).join("")}</fieldset>
+    <fieldset class="checks"><legend>Show only</legend>${chip("f-free", state.free, "Free", filtered({ free: true }).length)}${chip("f-campus", state.campus, "On campus", filtered({ campus: true }).length)}</fieldset>
+    ${activeFilters().length ? `<button type="button" class="btn ghost" id="clear-filters">Clear filters</button>` : ""}</div></section>`;
+}
+
+function sidebar() {
+  let h = "";
+  if (/bike|bicycle|cycling/i.test(state.q)) {
+    const quad = entries.find(e => e.id === "north-quad");
+    h += `<section class="card" aria-labelledby="nq-h">${mapSvg(quad.map, true)}<div class="card-body"><h2 id="nq-h">North Quad</h2><p>Cycling facilities on the campus map:</p>
+      <ul class="legend">${quad.map.markers.map((m, i) => `<li>${keyHTML(m, i)}<span>${LET[i]}: ${esc(m.label)}</span></li>`).join("")}</ul>
+      <a class="cta" href="${esc(route({ item: "north-quad" }))}" id="side-open-north-quad" data-open="north-quad">Open the North Quad bike repair stand map</a></div></section>`;
+  }
+  const topic = relatedByTopic.find(g => g.test.test(state.q));
+  const terms = (topic ? topic.terms : defaultRelated).filter(t => t !== state.q.toLowerCase());
+  h += `<section class="card" aria-labelledby="rel-h"><div class="card-body"><h2 id="rel-h">Related searches</h2><ul class="rel">${terms.map(t => `<li><a href="${esc(fresh(t))}" data-go="heading">${esc(t)}</a></li>`).join("")}</ul></div></section>`;
+  return `<aside class="side" aria-label="More ways to search">${h}</aside>`;
+}
+
+function emptyBlock() {
+  const all = filtered({ type: "All", free: false, campus: false }), act = activeFilters();
+  const words = [...new Set((state.q.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).filter(w => w.length > 1))];
+  const single = words.length > 1 ? words.map(w => [w, rank(w).length]).filter(([, n]) => n) : [];
+  return `<div class="empty"><p>${act.length && all.length ? `There are ${plural(all.length, "result")} for this search, but none match the filters: ${esc(act.join(", "))}.`
+      : "No entry in the campus index matches enough of these words."} Your search is still in the search box, so you can change it.</p>
+    <h2 class="mini">Ways to continue</h2><ul class="recover">
+      <li><button type="button" class="btn" id="edit-search">Edit this search</button></li>
+      ${act.length && all.length ? `<li><button type="button" class="btn ghost" id="drop-filters">Remove filters and show ${plural(all.length, "result")}</button></li>` : ""}
+      ${single.map(([w, n]) => `<li><a href="${esc(fresh(w))}" data-go="heading">Search for just “${esc(w)}” (${plural(n, "result")})</a></li>`).join("")}</ul>
+    <h2 class="mini">Or try a popular search</h2><ul class="pop">${suggestions.slice(0, 6).map(t => `<li><a href="${esc(fresh(t))}" data-go="heading">${esc(t)}</a></li>`).join("")}</ul></div>`;
+}
+
+function renderResults() {
+  const list = filtered(), shown = list.slice(0, state.n), act = activeFilters();
+  const anyResults = filtered({ type: "All", free: false, campus: false }).length > 0;
+  const head = list.length ? `Results for “${esc(state.q)}”` : `No results for “${esc(state.q)}”`;
+  const summary = list.length ? `Showing ${shown.length} of ${plural(list.length, "result")}` : "0 results";
+  page.className = "wrap layout";
+  page.innerHTML = `<main id="main"><h1 id="main-heading" tabindex="-1">${head}</h1>
+    <p class="summary">${summary} · ${act.length ? "Filters: " + esc(act.join(", ")) : "No filters"}</p>
+    ${anyResults ? filterBar() : ""}
+    ${list.length ? `<h2 class="sr">Result list</h2><ol class="results">${shown.map(resultItem).join("")}</ol>
+      <div class="more-row">${shown.length < list.length ? `<button type="button" class="btn ghost" id="more">Show ${Math.min(STEP, list.length - shown.length)} more results</button>` : ""}<span>${shown.length < list.length ? `${list.length - shown.length} not shown yet` : "End of results"}</span></div>` : emptyBlock()}
+    </main>${sidebar()}`;
+  document.title = `${list.length ? head : head} (${plural(list.length, "result")}) – Fieldnote Search`;
+  return list.length ? `${plural(list.length, "result")} for ${state.q}${act.length ? ", filtered by " + act.join(", ") : ""}. Showing ${shown.length}.`
+    : `No results for ${state.q}${act.length ? " with filters " + act.join(", ") : ""}.`;
+}
+
+function renderDetail(e) {
+  const list = filtered(), idx = list.findIndex(x => x.id === e.id);
+  const facts = [[e.type === "Events" ? "When" : "Details", ended(e) ? e.metadata.replace(" · Ended", " (ended)") : e.metadata], ["Cost", e.free ? "Free" : "Paid"], ["Location", e.campus ? "On campus" : "Off campus"]];
+  page.className = "wrap layout one";
+  page.innerHTML = `<main id="main"><p class="kicker">${esc(e.source)} · ${SING[e.type]}</p><h1 id="main-heading" tabindex="-1">${esc(e.title)}</h1>
+    <p class="back-row"><a href="${esc(route({ item: "" }))}" id="back">← Back to results for “${esc(state.q)}”</a>${idx >= 0 ? `<span class="pos">Result ${idx + 1} of ${list.length}</span>` : ""}</p>
+    <dl class="dl">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl><p class="body">${esc(e.body)}</p>
+    ${e.map ? `<section class="map-sec" aria-labelledby="map-h"><h2 id="map-h">Map: ${esc(titleCase(e.map.labels[0]))}</h2>
+      <p class="hint">Each place has its own letter, shape and label. Choose a place below to highlight it on the map.</p>${mapSvg(e.map, false)}
+      <h3 class="mini" style="margin-top:14px">Places on this map</h3><ul class="features">${e.map.markers.map((m, i) => `<li><button type="button" class="feat" aria-pressed="false" data-m="${i}">${keyHTML(m, i)}<span><strong>${esc(m.label)}</strong><span class="where">${SHAPES[i % 3]} marker ${LET[i]}, ${where(m)}</span></span></button></li>`).join("")}</ul></section>` : ""}</main>`;
+  document.title = `${e.title} – Fieldnote Search`;
+  return "";
+}
+
+function renderHome() {
+  page.className = "wrap layout one";
+  page.innerHTML = `<main id="main" class="home"><h1 id="main-heading" tabindex="-1">Search the campus index</h1><p>Look up campus services, events, maps and guides. Type in the search box above and press Enter.</p>
+    <h2 class="mini">Popular searches</h2><ul class="pop">${suggestions.slice(0, 6).map(t => `<li><a href="${esc(fresh(t))}" data-go="heading">${esc(t)}</a></li>`).join("")}</ul></main>`;
+  document.title = "Fieldnote Search";
+  return "";
+}
+
+function announce(msg) { live.textContent = ""; if (msg) setTimeout(() => { live.textContent = msg; }, 80); }
+
+function render() {
+  const from = rendered ? state : null;
+  state = readRoute();
+  if (!from || from.q !== state.q || from.home !== state.home) { q.value = state.home ? "" : state.q; syncClear(); }
+  closeSuggest();
+  const keepId = document.activeElement && page.contains(document.activeElement) ? document.activeElement.id : "";
+  const item = entries.find(e => e.id === state.item);
+  const msg = state.home ? renderHome() : item ? renderDetail(item) : renderResults();
+  if (from) announce(msg);
+  rendered = true;
+  const it = intent; intent = null;
+  const sameView = from && from.q === state.q && from.home === state.home && from.item === state.item;
+  let target = null;
+  if (it && it.to === "heading") target = $("main-heading");
+  else if (it && it.to === "id") target = $(it.id);
+  else if (it && it.to === "nth") target = document.querySelectorAll(".results a[data-open]")[it.i];
+  else if (from && from.item && !state.item) target = $(lastOpener) || document.querySelector(`.results a[data-open="${CSS.escape(from.item)}"]`);
+  else if (sameView) { if (keepId && $(keepId)) $(keepId).focus({ preventScroll: true }); return; }
+  else if (from) target = $("main-heading");
+  if (!target && from) target = $("main-heading");
+  if (target) {
+    if (target.id === "main-heading") window.scrollTo(0, 0);
+    target.focus({ preventScroll: target.id === "main-heading" });
+    if (target.id !== "main-heading") target.scrollIntoView({ block: "center" });
+  }
+}
+
+/* Search box with suggestions (ARIA combobox) */
+let opts = [], active = -1;
+function syncClear() { clearBtn.hidden = !q.value; }
+function closeSuggest() { sug.hidden = true; q.setAttribute("aria-expanded", "false"); q.removeAttribute("aria-activedescendant"); active = -1; }
+function showSuggest() {
+  const term = q.value.trim().toLowerCase();
+  opts = term ? suggestions.filter(o => o.includes(term) && o !== term).slice(0, 6) : [];
+  active = -1;
+  sug.innerHTML = opts.map((o, i) => `<li role="option" id="opt-${i}" aria-selected="false">${esc(o)}</li>`).join("");
+  sug.hidden = !opts.length; q.setAttribute("aria-expanded", String(!!opts.length)); q.removeAttribute("aria-activedescendant");
+}
+function moveActive(d) {
+  if (sug.hidden) showSuggest();
+  if (!opts.length) return;
+  active = (active + d + opts.length) % opts.length;
+  [...sug.children].forEach((li, i) => li.setAttribute("aria-selected", String(i === active)));
+  q.setAttribute("aria-activedescendant", "opt-" + active);
+}
+function runSearch(term) { term = term.trim(); closeSuggest(); q.value = term; syncClear(); nav(term ? fresh(term) : "#home", { to: "heading" }); }
+q.addEventListener("input", () => { syncClear(); showSuggest(); });
+q.addEventListener("keydown", e => {
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); moveActive(e.key === "ArrowDown" ? 1 : -1); }
+  else if (e.key === "Enter" && !sug.hidden && active >= 0) { e.preventDefault(); runSearch(opts[active]); }
+  else if (e.key === "Escape" && !sug.hidden) { e.preventDefault(); closeSuggest(); }
+});
+q.addEventListener("blur", () => setTimeout(closeSuggest, 150));
+sug.addEventListener("mousedown", e => e.preventDefault());
+sug.addEventListener("click", e => { const li = e.target.closest("li"); if (li) runSearch(li.textContent); });
+$("search-form").addEventListener("submit", e => { e.preventDefault(); runSearch(q.value); });
+clearBtn.addEventListener("click", () => { q.value = ""; syncClear(); closeSuggest(); q.focus(); });
+
+document.addEventListener("click", e => {
+  const a = e.target.closest("a[href^='#']");
+  if (a && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+    e.preventDefault();
+    if (a.id === "skip") { const h = $("main-heading"); h.focus(); return; }
+    if (a.dataset.open) { lastOpener = a.id; nav(a.getAttribute("href"), { to: "heading" }); }
+    else if (a.id === "back") nav(a.getAttribute("href"), null);
+    else nav(a.getAttribute("href"), { to: "heading" });
+    return;
+  }
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.id === "more") nav(route({ n: state.n + STEP }), { to: "nth", i: state.n });
+  else if (b.id === "clear-filters") nav(route({ type: "All", free: false, campus: false, n: STEP }), { to: "id", id: "type-All" });
+  else if (b.id === "drop-filters") nav(route({ type: "All", free: false, campus: false, n: STEP }), { to: "heading" });
+  else if (b.id === "edit-search") { q.focus(); q.select(); }
+  else if (b.classList.contains("feat")) {
+    const on = b.getAttribute("aria-pressed") !== "true", svg = document.querySelector("main svg.map");
+    document.querySelectorAll(".feat").forEach(x => x.setAttribute("aria-pressed", String(x === b && on)));
+    svg.classList.toggle("picking", on);
+    svg.querySelectorAll(".mk").forEach(m => m.classList.toggle("on", on && m.dataset.m === b.dataset.m));
+  }
+});
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.name === "type") nav(route({ type: t.value, n: STEP }), { to: "id", id: t.id });
+  else if (t.id === "f-free") nav(route({ free: t.checked, n: STEP }), { to: "id", id: "f-free" });
+  else if (t.id === "f-campus") nav(route({ campus: t.checked, n: STEP }), { to: "id", id: "f-campus" });
+});
+window.addEventListener("hashchange", render);
+render();
+}
+</script>
+</body>
+</html>
